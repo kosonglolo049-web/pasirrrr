@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kasir - Warung Uncel Muthu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+
+  <div id="login-page" class="flex items-center justify-center h-screen bg-cover bg-center"   
+     style="background-image: url('https://img.freepik.com/free-photo/restaurant-interior_1127-3394.jpg');">  
+
+  
+  <div class="backdrop-blur-md bg-white/20 p-6 rounded-lg shadow-lg w-80 text-center">
+    <h1 class="text-xl font-bold mb-4 text-white drop-shadow">🔑 Login Kasir</h1>
+
+    <input id="username" type="text" placeholder="Username"
+           class="w-full p-2 mb-3 rounded bg-white/80 shadow-md focus:shadow-lg focus:outline-none">
+    <input id="password" type="password" placeholder="Password"
+           class="w-full p-2 mb-3 rounded bg-white/80 shadow-md focus:shadow-lg focus:outline-none">
+
+    <button onclick="login()" 
+            class="w-full bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded shadow-md">
+      Login
+    </button>
+    
+    <p id="login-error" class="text-red-200 mt-2 hidden drop-shadow">Username atau password salah!</p>
+  </div>
+</div>
+  
+  <div id="kasir-page" class="hidden min-h-screen bg-fixed bg-cover bg-center" 
+       style="background-image: url('https://wallpapercave.com/wp/wp1874191.jpg');">
+    
+    
+    <div class="bg-white bg-opacity-50 min-h-screen p-4">
+      <div class="container mx-auto">
+        <div class="flex justify-between items-center mb-4">
+  <div class="bg-white bg-opacity-90 px-4 py-2 rounded-lg shadow">
+    <h1 class="text-2xl font-bold">🍛 Kasir Warung Uncel Muthu</h1>
+    <p class="text-gray-700 text-sm">📍 Jl. Merdeka No.123, Bandung | ☎️ 0834567891</p>
+  </div>
+
+  <button onclick="logout()" class="bg-red-500 text-white px-4 py-2 rounded shadow">
+    Logout
+  </button>
+</div>
+
+        <div class="grid grid-cols-3 gap-4">
+          
+          <div class="col-span-2 bg-white p-4 rounded shadow">
+            <div class="flex justify-between items-center mb-3">
+              <h2 class="text-xl font-semibold">Menu Makanan & Minuman</h2>
+              
+              <input id="search" type="text" placeholder="🔍 Cari menu..." 
+                     class="border p-2 rounded w-48" oninput="searchMenu()">
+            </div>
+            <div id="menu-list" class="grid grid-cols-3 gap-4"></div>
+          </div>
+
+          <div id="modal-metode" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+    <div class="bg-white p-4 rounded shadow text-center w-80">
+      <h2 class="text-lg font-bold mb-4">Pilih Metode Pembayaran</h2>
+      <button onclick="bayar('cash')" class="w-full bg-yellow-500 text-white px-4 py-2 mb-2 rounded">💵 Cash</button>
+      <button onclick="bayar('debit')" class="w-full bg-blue-500 text-white px-4 py-2 mb-2 rounded">🏧 Debit</button>
+      <button onclick="bayar('qris')" class="w-full bg-green-500 text-white px-4 py-2 mb-2 rounded">📱 QRIS</button>
+      <button onclick="tutupMetode()" class="bg-red-500 text-white px-4 py-2 mt-2 rounded w-full">Tutup</button>
+    </div>
+  </div>
+
+  
+  <div id="modal-qris" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+    <div class="bg-white p-6 rounded shadow text-center">
+      <h2 class="text-lg font-bold mb-2">Scan QRIS untuk Bayar</h2>
+      <img src="https://upload.wikimedia.org/wikipedia/commons/0/0b/QRIS_logo.png" alt="QRIS Logo" class="mx-auto w-28 mb-4">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=ContohPembayaranQRIS" alt="QRIS Code" class="mx-auto w-40">
+      <p class="mt-2 text-gray-600">Arahkan kamera ke QR Code atau klik tombol di bawah</p>
+      <a href="https://linktr.ee/qriscontoh" target="_blank" class="block bg-green-500 text-white px-4 py-2 mt-4 rounded">🔗 Buka Link QRIS</a>
+      <button onclick="tutupQRIS()" class="bg-red-500 text-white px-4 py-2 mt-4 rounded">Tutup</button>
+    </div>
+  </div>
+
+          
+          <div class="bg-white p-4 rounded shadow h-fit sticky top-4">
+            <h2 class="text-xl font-semibold mb-2">🛒 Keranjang</h2>
+            <div id="keranjang-list" class="mb-2"></div>
+            <p>Subtotal: Rp <span id="subtotal">0</span></p>
+            <p>Pajak (10%): Rp <span id="pajak">0</span></p>
+            <p class="font-bold">Total: Rp <span id="total">0</span></p>
+            <button onclick="pilihMetode()" class="bg-green-500 text-white px-4 py-2 mt-2 rounded w-full">Bayar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const USER = { username: "123", password: "123" };
+    let keranjang = [];
+    let lastTotal = 0;
+    let lastMetode = "";
+    let filteredMenu = [];
+
+    const MENU = [
+   
+      { id: 'L001', nama: 'Pecel Lele', harga: 25000, kategori: 'lauk', gambar: 'https://asset.kompas.com/crops/vhkkKrYsJtPGU9jIpuht1703nLs=/0x0:1000x667/1200x800/data/photo/2021/03/21/60569b33a2b3d.jpeg' },
+      { id: 'L002', nama: 'Lobster', harga: 300000, kategori: 'lauk', gambar: 'https://res.cloudinary.com/dk0z4ums3/image/upload/v1694960446/attached_image/lobster-ini-kandungan-nutrisi-serta-manfaatnya.jpg' },
+      { id: 'L003', nama: 'Kepiting Alaska', harga: 1500000, kategori: 'lauk', gambar: 'https://assets.promediateknologi.id/crop/0x0:0x0/750x500/webp/photo/2023/02/06/165971276.jpg' },
+      { id: 'L004', nama: 'Wagyu A5', harga: 650000, kategori: 'lauk', gambar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-kkyJBtvKd_cJVoR7ToCuMGM3HxQZqGrDTw&s' },
+      { id: 'L005', nama: 'Salmon', harga: 300000, kategori: 'lauk', gambar: 'https://cdn.apartmenttherapy.info/image/upload/f_jpg,q_auto:eco,c_fill,g_auto,w_1500,ar_1:1/k%2FPhoto%2FRecipes%2F2024-12-how-to-cook-salmon-oven%2Fhow-to-cook-salmon-in-the-oven-1811_2' },
+      { id: 'L006', nama: 'Ayam Gulai', harga: 23000, kategori: 'lauk', gambar: 'https://img-global.cpcdn.com/recipes/f44fa3ff2c8debb9/1200x630cq80/photo.jpg' },
+      { id: 'L007', nama: 'Dendeng balado', harga: 27000, kategori: 'lauk', gambar: 'https://awsimages.detik.net.id/community/media/visual/2021/12/18/resep-dendeng-basah-balado_11.jpeg?w=1200' },
+      { id: 'L008', nama: 'Caviar', harga: 50000, kategori: 'lauk', gambar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-y1k8OgDuwhDMqSCW-GDQJ1JPIOQmxkWaSw&s' },
+      { id: 'L009', nama: 'Korean vegetable pancake', harga: 26000, kategori: 'lauk', gambar: 'https://www.dapurkobe.co.id/wp-content/uploads/bakwan-sayur-gandum.jpg' },
+      { id: 'L010', nama: 'Ikan Asam Padeh', harga: 25000, kategori: 'lauk', gambar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRHRewNWJl5dgqRrTgT1Rv-2auYE0rSFjxAHg&s' },
+      { id: 'L011', nama: 'Udang Balado', harga: 30000, kategori: 'lauk', gambar: 'https://images.tokopedia.net/img/JFrBQq/2023/10/24/7f25503e-b920-40ad-8ead-58cccc643e80.jpg' },
+      { id: 'L012', nama: 'Cumi Asam Manis', harga: 28000, kategori: 'lauk', gambar: 'https://www.dapurkobe.co.id/wp-content/uploads/cumi-asam-selera.jpg' },
+      { id: 'L013', nama: 'Ayam Bakar', harga: 22000, kategori: 'lauk', gambar: 'https://asset.kompas.com/crops/WTuA1Jn_cJEFlr9UgBhA-72n8yI=/3x0:700x465/1200x800/data/photo/2020/12/30/5fec5602f116e.jpg' },
+      { id: 'L014', nama: 'Ayam Cabe Ijo', harga: 23000, kategori: 'lauk', gambar: 'https://cdn1-production-images-kly.akamaized.net/t0IuHRpxLLy1amPb7LocJNSHet4=/1200x675/smart/filters:quality(75):strip_icc():format(jpeg)/kly-media-production/medias/4906781/original/010970600_1722493426-cabe.jpg' },
+      { id: 'L015', nama: 'Ayam kecap', harga: 28000, kategori: 'lauk', gambar: 'https://i.ytimg.com/vi/kWcbkod-Guk/hq720.jpg?sqp=-oaymwEhCK4FEIIDSFryq4qpAxMIARUAAAAAGAElAADIQj0AgKJD&rs=AOn4CLD_Q-CyI4VRu1Yi1tBugcJSknRlOA' },
+      { id: 'L016', nama: 'Tunjang Balado', harga: 27000, kategori: 'lauk', gambar:'https://img-global.cpcdn.com/recipes/7187cba5d7dbda03/200x200cq80/kikil-balado-foto-resep-utama.jpg' },
+      { id: 'L017', nama: 'Chiken Smackdown', harga: 100000, kategori: 'lauk', gambar: 'https://www.dapurkobe.co.id/wp-content/uploads/ayam-geprek-sambal-korek.jpg' },
+      { id: 'L018', nama: 'Sate Sapi', harga: 600000, kategori: 'lauk', gambar: 'https://asset.kompas.com/crops/-A2hEf0v0sxHPItq5lVR7j30K7c=/95x0:939x563/1200x800/data/photo/2022/07/10/62ca309364500.jpeg' },
+      { id: 'L019', nama: 'Ikan Kembung Bakar', harga: 23000, kategori: 'lauk', gambar: 'https://img-global.cpcdn.com/recipes/9e6e95d4634fa16e/1200x630cq80/photo.jpg' },
+      { id: 'L020', nama: 'Ayam Teriyaki', harga: 24000, kategori: 'lauk', gambar: 'https://api.pifa.co.id/images/img_berita/6c45fa59d3b446a51f786783b8aa1f75.jpeg' },
+      { id: 'L021', nama: 'Sate Ayam', harga: 22000, kategori: 'lauk', gambar: 'https://www.dapurkobe.co.id/wp-content/uploads/sate-ayam-ponorogo.jpg' },
+      { id: 'L022', nama: 'Sate Padang', harga: 25000, kategori: 'lauk', gambar: 'https://qr.ptsuparmatbk.com/blog/wp-content/uploads/2024/08/sate-padang.webp' },
+      { id: 'L023', nama: 'Telur Balado', harga: 20000, kategori: 'lauk', gambar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQuEsjDAk_sHhHAl06FeLSfCGIJEEoPED6KWw&s' },
+      { id: 'L024', nama: 'Rendang', harga: 23000, kategori: 'lauk', gambar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1yKcMO3DTwm6Dijh2nVhEWGt1m4wI3BhQnw&s' },
+      { id: 'L025', nama: 'Ayam Rica Rica', harga: 24000, kategori: 'lauk', gambar: 'https://buckets.sasa.co.id/v1/AUTH_Assets/Assets/p/website/medias/page_medias/resep_ayam_rica_rica.jpg' },
+
+      
+      { id: 'M001', nama: 'Es teh panas', harga: 5000, kategori: 'minuman', gambar: 'https://d1vbn70lmn1nqe.cloudfront.net/prod/wp-content/uploads/2021/06/15093247/Ketahui-Fakta-Es-Teh-Manis.jpg.webp' },
+      { id: 'M002', nama: 'Teh Hangat', harga: 4000, kategori: 'minuman', gambar: 'https://cdn.antaranews.com/cache/1200x800/2017/10/20171007teh-untuk-buka-puasa.jpg' },
+      { id: 'M003', nama: 'Kopi Hitam', harga: 6000, kategori: 'minuman', gambar: 'https://mu4.co.id/wp-content/uploads/2024/04/kopi-hitam.webp' },
+      { id: 'M004', nama: 'Kopi Susu', harga: 7000, kategori: 'minuman', gambar: 'https://siroca.co.id/wp-content/uploads/2023/08/cappuccino-6996425_1280.jpg.webp' },
+      { id: 'M005', nama: 'Es Jeruk', harga: 8000, kategori: 'minuman', gambar: 'https://dcostseafood.id/wp-content/uploads/2021/12/ES-JERUK-murni.jpg' },
+      { id: 'M006', nama: 'Jus Alpukat', harga: 12000, kategori: 'minuman', gambar: 'https://cdn.rri.co.id/berita/Sintang/o/1748540345251-t/epflbie5452jx8u.jpeg' },
+      { id: 'M007', nama: 'Jus Mangga', harga: 10000, kategori: 'minuman', gambar: 'https://cdn.rri.co.id/berita/Madiun/t/1736402941776-Screenshot_2025-01-09_130848/m30dy7jka3byrzx.png' },
+      { id: 'M008', nama: 'Jus Melon', harga: 10000, kategori: 'minuman', gambar: 'https://cdn.yummy.co.id/content-images/images/20230128/45086d5670c35055436dee0b58ef5ff7.jpg?x-oss-process=image/format,webp' },
+      { id: 'M009', nama: 'Jus Tomat', harga: 9000, kategori: 'minuman', gambar: 'https://awsimages.detik.net.id/community/media/visual/2016/11/17/ccedb32b-8f26-4bb9-afb2-3554168c34f6_169.jpg?w=1200' },
+      { id: 'M010', nama: 'ABCD(Air beku campur durian)', harga: 10000, kategori: 'minuman', gambar: 'https://assets.promediateknologi.id/crop/0x0:0x0/750x500/webp/photo/2022/09/23/1715428684.png' },
+      { id: 'M011', nama: 'Wedang Jahe', harga: 8000, kategori: 'minuman', gambar: 'https://thvnext.bing.com/th/id/OIP.x-T_uAjGTNURjuxG9Q6BcwHaEK?w=314&h=180&c=7&r=0&o=7&cb=ucfimg2&pid=1.7&rm=3&ucfimg=1' },
+      { id: 'M012', nama: 'Air Mineral', harga: 3000, kategori: 'minuman', gambar: 'https://cdn.rri.co.id/berita/Sibolga/o/1733417885678-AI_Generated_Image_2024-12-05_471113868000201/y2faf8ynfpvyi0z.png' },
+      { id: 'M013', nama: 'Es Campur', harga: 12000, kategori: 'minuman', gambar: 'https://asset-2.tribunnews.com/tribunnews/foto/bank/images/es-campur-buah-new.jpg' },
+      { id: 'M014', nama: 'Es Buah', harga: 12000, kategori: 'minuman', gambar: 'https://www.frisianflag.com/storage/app/media/uploaded-files/resep-es-buah-melon.jpg' },
+      { id: 'M015', nama: 'Es Cendol', harga: 10000, kategori: 'minuman', gambar: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQDTx0lNwibaeVgggo8f57HmIc6b9ZAdhy8bQ&s' },
+      { id: 'M016', nama: 'Soda Gembira', harga: 11000, kategori: 'minuman', gambar: 'https://thvnext.bing.com/th/id/OIP.CDgYF7igS9WLTuYl0sA_tgHaFP?w=242&h=180&c=7&r=0&o=7&cb=ucfimg2&pid=1.7&rm=3&ucfimg=1' },
+      { id: 'M017', nama: 'Milkshake Cokelat', harga: 12000, kategori: 'minuman', gambar: 'https://asset.kompas.com/crops/hCzQp_lseY7WlTf--9jjpbLPCoM=/83x67:940x638/1200x800/data/photo/2022/10/17/634d11c2c0a21.jpg' },
+      { id: 'M018', nama: 'Milkshake Stroberi', harga: 12000, kategori: 'minuman', gambar: 'https://thvnext.bing.com/th/id/OIP.dOpZflbqHESm9umEvsEptAHaLH?w=203&h=304&c=7&r=0&o=7&cb=ucfimg2&pid=1.7&rm=3&ucfimg=1' },
+      { id: 'M019', nama: 'Teh Tarik', harga: 9000, kategori: 'minuman', gambar: 'https://delishglobe.com/wp-content/uploads/2025/04/Teh-Tarik-.png' },
+      { id: 'M020', nama: 'Thai Tea', harga: 10000, kategori: 'minuman', gambar: 'https://thvnext.bing.com/th/id/OIP.i2jRITUdfxoN-7IGWqMP-QHaKQ?w=203&h=282&c=7&r=0&o=7&cb=ucfimg2&pid=1.7&rm=3&ucfimg=1' },
+      { id: 'M021', nama: 'Kopi Tubruk', harga: 6000, kategori: 'minuman', gambar: 'https://d1r9hss9q19p18.cloudfront.net/uploads/2019/03/coffee-tubruk.jpg' },
+      { id: 'M022', nama: 'Cappuccino', harga: 10000, kategori: 'minuman', gambar: 'https://api.omela.com/storage/1325/conversions/e68bad0655a2c75490ac4e1be59eaace-large.png' },
+      { id: 'M023', nama: 'Matcha Latte', harga: 12000, kategori: 'minuman', gambar: 'https://cdn.rri.co.id/berita/Cirebon/o/1720414896622-WhatsApp_Image_2024-07-08_at_11.54.18/3dot1qwly2x9bwc.jpeg' },
+      { id: 'M024', nama: 'Green Tea', harga: 9000, kategori: 'minuman', gambar: 'https://thvnext.bing.com/th/id/OIP.eZ-2nvE6qsY2n7JzgozPWwHaE8?w=278&h=185&c=7&r=0&o=7&cb=ucfimg2&pid=1.7&rm=3&ucfimg=1' },
+      { id: 'M025', nama: 'Jus Jambu', harga: 8000, kategori: 'minuman', gambar: 'https://tse2.mm.bing.net/th/id/OIP.0evqPr1SUBNoTiCFMNfT_gHaE8?r=0&cb=ucfimg2ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3' },
+    ];
+
+    function login() {
+      const user = document.getElementById("username").value;
+      const pass = document.getElementById("password").value;
+      if (user === USER.username && pass === USER.password) {
+        document.getElementById("login-page").classList.add("hidden");
+        document.getElementById("kasir-page").classList.remove("hidden");
+        filteredMenu = MENU;
+        renderMenu();
+      } else {
+        document.getElementById("login-error").classList.remove("hidden");
+      }
+    }
+
+    function logout() {
+      document.getElementById("kasir-page").classList.add("hidden");
+      document.getElementById("login-page").classList.remove("hidden");
+      keranjang = [];
+      renderKeranjang();
+      document.getElementById("username").value = "";
+      document.getElementById("password").value = "";
+      document.getElementById("search").value = "";
+    }
+
+    function renderMenu() {
+      const menuDiv = document.getElementById('menu-list');
+      menuDiv.innerHTML = '';
+      filteredMenu.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'border p-2 rounded shadow text-center bg-white';
+        card.innerHTML = `
+          <img src="${item.gambar}" alt="${item.nama}" class="w-full h-24 object-cover rounded mb-2">
+          <h3 class="font-semibold">${item.nama}</h3>
+          <p>Rp ${item.harga.toLocaleString()}</p>
+          <button onclick="tambahKeranjang('${item.id}')" class="bg-blue-500 text-white px-2 py-1 mt-2 rounded">Tambah</button>
+        `;
+        menuDiv.appendChild(card);
+      });
+      if (filteredMenu.length === 0) {
+        menuDiv.innerHTML = `<p class="col-span-3 text-center text-gray-500">❌ Menu tidak ditemukan</p>`;
+      }
+    }
+
+    function searchMenu() {
+      const keyword = document.getElementById("search").value.toLowerCase();
+      filteredMenu = MENU.filter(item => item.nama.toLowerCase().includes(keyword));
+      renderMenu();
+    }
+
+    function tambahKeranjang(id) {
+      const item = MENU.find(m => m.id === id);
+      const existing = keranjang.find(k => k.id === id);
+      if (existing) existing.qty++;
+      else keranjang.push({ ...item, qty: 1 });
+      renderKeranjang();
+    }
+
+    function renderKeranjang() {
+      const listDiv = document.getElementById('keranjang-list');
+      listDiv.innerHTML = '';
+      let subtotal = 0;
+      keranjang.forEach(k => {
+        subtotal += k.harga * k.qty;
+        const div = document.createElement('div');
+        div.className = 'flex justify-between items-center mb-1';
+        div.innerHTML = `<span>${k.nama} x${k.qty}</span><span>Rp ${(k.harga * k.qty).toLocaleString()}</span>`;
+        listDiv.appendChild(div);
+      });
+      let pajak = subtotal * 0.1;
+      let total = subtotal + pajak;
+      lastTotal = total;
+      document.getElementById('subtotal').innerText = subtotal.toLocaleString();
+      document.getElementById('pajak').innerText = pajak.toLocaleString();
+      document.getElementById('total').innerText = total.toLocaleString();
+    }
+
+    function pilihMetode() {
+      if (keranjang.length === 0) return alert('Keranjang masih kosong!');
+      document.getElementById('modal-metode').classList.remove('hidden');
+    }
+    function tutupMetode() { document.getElementById('modal-metode').classList.add('hidden'); }
+
+    function bayar(metode) {
+      tutupMetode();
+      lastMetode = metode;
+      if (metode === 'qris') {
+        document.getElementById('modal-qris').classList.remove('hidden');
+      } else {
+        alert("Pembayaran dengan " + metode.toUpperCase() + " berhasil!");
+        cetakStruk();
+        keranjang = [];
+        renderKeranjang();
+      }
+    }
+
+    function tutupQRIS() {
+      document.getElementById('modal-qris').classList.add('hidden');
+      alert("Pembayaran dengan QRIS berhasil!");
+      cetakStruk();
+      keranjang = [];
+      renderKeranjang();
+    }
+
+    
+    function cetakStruk() {
+      let struk = `
+        <h2 style="text-align:center">🍛 Warung Uncel Muthu</h2>
+        <p style="text-align:center">Jl. Merdeka No.123, Bandung</p>
+        <hr>
+        <p><b>Tanggal:</b> ${new Date().toLocaleString()}</p>
+        <p><b>Metode Bayar:</b> ${lastMetode.toUpperCase()}</p>
+        <hr>
+      `;
+      keranjang.forEach(k => {
+        struk += `<p>${k.nama} x${k.qty} .... Rp ${(k.harga * k.qty).toLocaleString()}</p>`;
+      });
+      struk += `
+        <hr>
+        <p><b>Total: Rp ${lastTotal.toLocaleString()}</b></p>
+        <hr>
+        <p style="text-align:center">Terima Kasih. CIHUYYYYYYYYYYYY🙏</p>
+      `;
+      let printWindow = window.open('', '', 'width=400,height=600');
+      printWindow.document.write(struk);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  </script>
+</body>
+</html>
